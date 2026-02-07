@@ -1,0 +1,10 @@
+name = "SkipList"
+version = "0.1.0"
+defaultTargets = ["skiplist"]
+
+[[lean_lib]]
+name = "SkipList"
+
+[[lean_exe]]
+name = "skiplist"
+root = "Main"
