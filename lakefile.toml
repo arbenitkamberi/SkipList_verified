@@ -8,3 +8,8 @@ name = "SkipList"
 [[lean_exe]]
 name = "skiplist"
 root = "Main"
+
+[[require]]
+name = "Loom"
+git = "https://github.com/verse-lab/loom.git"
+rev = "master"
