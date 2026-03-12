@@ -1,4 +1,4 @@
-import CaseStudies.Velvet.Std
+import Velvet.Std
 import CaseStudies.TestingUtil
 
 set_option loom.semantics.termination "partial"
@@ -15,13 +15,13 @@ def MAX_LEVEL : Nat := 16 -- can be changed to any positive value
 @[ext] structure Node where
   value : Int
   forward : Array (Option Nat)
-deriving Inhabited
+deriving Inhabited, Repr, BEq
 
 @[ext] structure SkipList where
   head    : Nat -- sentinal node, never changes, forward pointers are updated to point to the first node at each level
   maxLevel: Nat
   nodes   : Array Node
-deriving Inhabited
+deriving Inhabited, Repr, BEq
 
 
 
@@ -217,6 +217,7 @@ prove_correct mkNode by
   loom_solve
 
 method randomLevel (maxLevel : Nat) return (lvl : Nat)
+  require 1 ≤ maxLevel
   ensures 1 ≤ lvl ∧ lvl ≤ maxLevel
   do
     let r :| r ≥ 1 ∧ r ≤ maxLevel
@@ -728,6 +729,147 @@ set_option maxHeartbeats 1000000 in
 prove_correct insert by
   loom_solve
 
+
+
+
+--TESTING
+def emptySkipList := (mkSkipList MAX_LEVEL).extract
+#eval emptySkipList
+
+
+-- The skip list should remain ordered when inserting
+def unordered_insert1 := (insert emptySkipList 90).extract.get!
+#eval unordered_insert1
+def unordered_insert2 := (insert unordered_insert1 (-1)).extract.get!
+#eval unordered_insert2
+def unordered_insert3 := (insert unordered_insert2 100).extract.get!
+#eval unordered_insert3
+def unordered_insert4 := (insert unordered_insert3 0).extract.get!
+#eval unordered_insert4
+def unordered_insert5 := (insert unordered_insert4 87).extract.get!
+#eval unordered_insert5
+def unordered_insert6 := (insert unordered_insert5 1).extract.get!
+#eval unordered_insert6
+def unordered_insert7 := (insert unordered_insert6 5).extract.get!
+#eval unordered_insert7
+def unordered_insert8 := (insert unordered_insert7 2).extract.get!
+#eval unordered_insert8
+def unordered_insert9 := (insert unordered_insert8 99).extract.get!
+#eval unordered_insert9
+
+
+-- Inserting already existing values
+--  returns "none"
+def existing_insert1 := (insert unordered_insert9 90).extract
+#eval existing_insert1
+def existing_insert2 := (insert unordered_insert9 (-1)).extract
+#eval existing_insert2
+def existing_insert3 := (insert unordered_insert9 100).extract
+#eval existing_insert3
+def existing_insert4 := (insert unordered_insert9 0).extract
+#eval existing_insert4
+def existing_insert5 := (insert unordered_insert9 87).extract
+#eval existing_insert5
+def existing_insert6 := (insert unordered_insert9 1).extract
+#eval existing_insert6
+def existing_insert7 := (insert unordered_insert9 5).extract
+#eval existing_insert7
+def existing_insert8 := (insert unordered_insert9 2).extract
+#eval existing_insert8
+def existing_insert9 := (insert unordered_insert9 99).extract
+#eval existing_insert9
+
+
+-- Searching inserted values
+--  should return "some 1" to "some 9" counting upwards, meaning the index inside the array
+def search_res_1 := (search unordered_insert9 90).extract
+#eval search_res_1
+def search_res_2 := (search unordered_insert9 (-1)).extract
+#eval search_res_2
+def search_res_3 := (search unordered_insert9 100).extract
+#eval search_res_3
+def search_res_4 := (search unordered_insert9 0).extract
+#eval search_res_4
+def search_res_5 := (search unordered_insert9 87).extract
+#eval search_res_5
+def search_res_6 := (search unordered_insert9 1).extract
+#eval search_res_6
+def search_res_7 := (search unordered_insert9 5).extract
+#eval search_res_7
+def search_res_8 := (search unordered_insert9 2).extract
+#eval search_res_8
+def search_res_9 := (search unordered_insert9 99).extract
+#eval search_res_9
+
+
+-- Searching values that were never inserted
+--  should return "none"
+def search_non_existing1 := (search unordered_insert9 3).extract
+#eval search_non_existing1
+def search_non_existing2 := (search unordered_insert9 77).extract
+#eval search_non_existing2
+def search_non_existing3 := (search unordered_insert9 (-5)).extract
+#eval search_non_existing3
+def search_non_existing4 := (search unordered_insert9 88).extract
+#eval search_non_existing4
+
+
+-- Deleting nodes and searching deleted nodes
+--  deleted nodes stay in the array, but search doesn't find them anymore and should return "none"
+def delete_unordered1 := (delete unordered_insert9 87).extract
+#eval delete_unordered1
+#eval (search delete_unordered1 87).extract
+def delete_unordered2 := (delete delete_unordered1 (-1)).extract --head
+#eval delete_unordered2
+#eval (search delete_unordered2 (-1)).extract
+def delete_unordered3 := (delete delete_unordered2 5).extract
+#eval delete_unordered3
+#eval (search delete_unordered3 5).extract
+def delete_unordered4 := (delete delete_unordered3 100).extract --tail
+#eval delete_unordered4
+#eval (search delete_unordered4 87).extract
+#eval (search delete_unordered4 (-1)).extract
+#eval (search delete_unordered4 5).extract
+#eval (search delete_unordered4 100).extract
+-- search non-deleted nodes still available
+#eval (search delete_unordered4 90).extract
+#eval (search delete_unordered4 0).extract
+#eval (search delete_unordered4 1).extract
+#eval (search delete_unordered4 2).extract
+#eval (search delete_unordered4 99).extract
+
+
+-- deleting values that were never in the skip list does nothing
+--  should return "true"
+#eval (delete delete_unordered4 55).extract == delete_unordered4
+#eval (delete delete_unordered4 3).extract == delete_unordered4
+#eval (delete delete_unordered4 500).extract == delete_unordered4
+#eval (delete delete_unordered4 (-7)).extract == delete_unordered4
+
+
+-- deleting nodes that were once inserted but previously already deleted does nothing
+--  should return "true"
+#eval (delete delete_unordered4 87).extract == delete_unordered4
+#eval (delete delete_unordered4 (-1)).extract == delete_unordered4
+#eval (delete delete_unordered4 5).extract == delete_unordered4
+#eval (delete delete_unordered4 100).extract == delete_unordered4
+
+
+-- Inserting nodes that were inserted once but deleted makes them available for search again
+--  The "heap" array should contain the deleted node and the newly inserted node, with
+--  the deleted one being unreachable from head
+def insert_deleted_1 := (insert delete_unordered4 87).extract.get!
+#eval insert_deleted_1
+#eval (search insert_deleted_1 87).extract
+def insert_deleted_2 := (insert insert_deleted_1 (-1)).extract.get!
+#eval insert_deleted_2
+#eval (search insert_deleted_2 (-1)).extract
+def insert_deleted_3 := (insert insert_deleted_2 5).extract.get!
+#eval insert_deleted_3
+#eval (search insert_deleted_3 5).extract
+def insert_deleted_4 := (insert insert_deleted_3 100).extract.get!
+#eval insert_deleted_4
+#eval (search insert_deleted_4 100).extract
 
 
 end SkipListVelvet

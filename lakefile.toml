@@ -10,6 +10,6 @@ name = "skiplist"
 root = "Main"
 
 [[require]]
-name = "Loom"
-git = "https://github.com/verse-lab/loom.git"
+name = "Velvet"
+git = "https://github.com/verse-lab/velvet.git"
 rev = "master"
